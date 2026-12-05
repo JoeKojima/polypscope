@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolypScope</title>
+<meta name="description" content="Real-time polyp segmentation in colonoscopy video, running entirely in your browser. CIS 5810 final project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="5.5" fill="currentColor"/></svg>
+    <div>
+      <h1>PolypScope</h1>
+      <p class="sub">Real-time polyp segmentation in colonoscopy video, running entirely in your browser</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="live" role="tab">Live scope</button>
+    <button class="tab" data-tab="upload" role="tab">Analyze an image</button>
+    <button class="tab" data-tab="about" role="tab">How it works</button>
+  </nav>
+  <div class="engine" id="engine"><span class="dot"></span><span id="engineText">Loading…</span></div>
+</header>
+
+<main>
+<!-- ================= LIVE ================= -->
+<section id="tab-live" class="panel active">
+  <div class="live-grid">
+    <div class="scope-col">
+      <div class="scope" id="scope">
+        <canvas id="view" width="720" height="576"></canvas>
+        <div class="hud tl"><span class="rec"></span><span id="hudCase">CASE 1</span> · <span id="hudTime">00:00</span></div>
+        <div class="hud tr"><span id="hudFps">— fps</span> · <span id="hudMs">— ms</span></div>
+        <div class="alert" id="alert"><span class="pulse"></span><b>POLYP DETECTED</b><span id="alertConf"></span></div>
+        <div class="loading" id="loading">
+          <div class="spinner"></div>
+          <div id="loadingText">Loading model…</div>
+          <div class="bar"><div id="loadingBar"></div></div>
+        </div>
+        <div class="hint" id="hint">Click the view, then drive with the keyboard ↓</div>
+      </div>
+      <div class="timeline" id="timeline" title="Click or drag to move through the procedure">
+        <div class="tl-fill" id="tlFill"></div>
+        <canvas id="tlMarks" width="1000" height="10"></canvas>
+        <div class="tl-head" id="tlHead"></div>
+      </div>
+      <div class="transport">
+        <button id="btnBack" class="icon" title="Withdraw (hold S)">⏪</button>
+        <button id="btnPlay" class="icon primary" title="Play / pause (Space)">▶</button>
+        <button id="btnFwd" class="icon" title="Advance (hold W)">⏩</button>
+        <label class="inline">Speed <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select>×</label>
+        <span class="grow"></span>
+        <button id="btnReset" class="ghost" title="Reset view (R)">Reset view</button>
+        <button id="btnCam" class="ghost" title="Use your webcam as the scope">Use camera</button>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <h3>Case</h3>
+        <div class="cases" id="cases"></div>
+      </div>
+      <div class="card">
+        <h3>Drive the scope</h3>
+        <table class="keys">
+          <tr><td><kbd>W</kbd> <kbd>S</kbd></td><td>Advance / withdraw (hold)</td></tr>
+          <tr><td><kbd>A</kbd> <kbd>D</kbd></td><td>Torque (rotate)</td></tr>
+          <tr><td><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></td><td>Tip deflection (pan)</td></tr>
+          <tr><td><kbd>Q</kbd> <kbd>E</kbd> / scroll</td><td>Zoom out / in</td></tr>
+          <tr><td><kbd>Space</kbd></td><td>Play / pause</td></tr>
+          <tr><td><kbd>R</kbd></td><td>Reset view</td></tr>
+        </table>
+        <p class="muted small">Drag the view to pan. A USB game controller also works: sticks steer, triggers advance and withdraw.</p>
+      </div>
+      <div class="card">
+        <h3>AI overlay</h3>
+        <label class="switch"><input type="checkbox" id="optOverlay" checked><span></span>Show segmentation</label>
+        <label class="switch"><input type="checkbox" id="optSmooth" checked><span></span>Temporal smoothing</label>
+        <label class="switch"><input type="checkbox" id="optBox" checked><span></span>Boxes and confidence</label>
+        <label class="switch"><input type="checkbox" id="optHeat"><span></span>Probability heatmap</label>
+        <label class="switch"><input type="checkbox" id="optBeep"><span></span>Audio alert</label>
+        <label class="range">Threshold <input type="range" id="optThr" min="0.2" max="0.8" step="0.05" value="0.5"><output id="thrOut">0.50</output></label>
+      </div>
+      <div class="card stats">
+        <div><span class="k">Polyp area</span><span class="v" id="stArea">—</span></div>
+        <div><span class="k">Confidence</span><span class="v" id="stConf">—</span></div>
+        <div><span class="k">Regions</span><span class="v" id="stRegions">—</span></div>
+        <div><span class="k">Flagged this case</span><span class="v" id="stFlagged">—</span></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= UPLOAD ================= -->
+<section id="tab-upload" class="panel">
+  <div class="upload-grid">
+    <div>
+      <div class="drop" id="drop">
+        <input type="file" id="file" accept="image/*" hidden>
+        <div class="drop-inner">
+          <div class="drop-icon">⤓</div>
+          <p><b>Drop a colonoscopy image</b> or <button class="link" id="pick">choose a file</button></p>
+          <p class="muted small">Your image never leaves this computer: the model runs locally in the browser.</p>
+        </div>
+      </div>
+      <h4 class="muted small caps">Or try a sample</h4>
+      <div class="samples" id="samples"></div>
+    </div>
+    <div class="result" id="result">
+      <div class="result-imgs">
+        <figure><canvas id="upOrig"></canvas><figcaption>Input</figcaption></figure>
+        <figure><canvas id="upOut"></canvas><figcaption id="upCap">Prediction</figcaption></figure>
+      </div>
+      <div class="up-controls">
+        <label class="inline">Model
+          <select id="upMode">
+            <option value="ensemble">Best: 3-model ensemble × 4 flips</option>
+            <option value="single">Fast: 1 model</option>
+          </select>
+        </label>
+        <label class="switch"><input type="checkbox" id="upHeat"><span></span>Heatmap</label>
+        <span class="grow"></span>
+        <button class="ghost" id="upSave" disabled>Download result</button>
+      </div>
+      <div class="up-stats" id="upStats"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ABOUT ================= -->
+<section id="tab-about" class="panel">
+  <div class="about">
+    <div class="about-main">
+      <h2>What you are looking at</h2>
+      <p>Every frame you see in the live scope is outlined by a neural network running on <b>your</b> GPU, through WebGPU and ONNX Runtime Web. Nothing is sent to a server. The model is a U-Net whose encoder is MiT-B2, the transformer backbone from SegFormer (27.5M parameters). It reads a 256 × 256 version of the frame and returns, for every pixel, the probability that it belongs to a polyp.</p>
+      <div class="kpis">
+        <div><b>0.922</b><span>Dice on the Kvasir-SEG test set (100 images)</span></div>
+        <div><b>0.809</b><span>Dice on 636 images from 3 hospitals never seen in training</span></div>
+        <div><b>+0.165</b><span>Dice over our first U-Net baseline (0.757)</span></div>
+      </div>
+      <h3>How we got here</h3>
+      <p>We started from a U-Net trained from scratch, then made one measured change at a time. Each change was compared image by image on the same held-out test images, with bootstrap confidence intervals. The biggest steps were a pretrained transformer encoder, training data from a second hospital (CVC-ClinicDB), and averaging three independently trained models. Some ideas did not help, and we report those too: higher input resolution, and training on synthetic polyp images.</p>
+      <img src="figures/progress.png" alt="Test Dice for every iteration of the project" loading="lazy">
+      <p class="muted small">Kvasir-SEG test Dice for every iteration (dot = mean, line = 95% bootstrap CI). Dashed lines: published methods, on different data splits.</p>
+      <h3>Does it work at other hospitals?</h3>
+      <p>A model that only works at the hospital it was trained on is not much use. We tested every version on CVC-ColonDB, ETIS-Larib and CVC-300, which are datasets from other hospitals and scopes that no model ever trained on. Adding a second hospital's data and averaging three models raised Dice there from 0.769 to 0.809, roughly on par with the published Polyp-PVT.</p>
+      <img src="figures/hospitals.png" alt="Dice by dataset for each training recipe" loading="lazy">
+      <h3>What the live demo adds</h3>
+      <ul>
+        <li><b>Temporal smoothing:</b> the model was trained on single images, so on video the outline can flicker. We average each pixel's probability over recent frames. Turn it off to see the difference.</li>
+        <li><b>Debounced alerts:</b> "Polyp detected" appears only after a confident region persists for several frames, which cuts flashing false alarms.</li>
+        <li><b>Virtual scope:</b> rotating, zooming and panning change what the network sees, so you can test how robust it is to viewpoint, the way an endoscopist would move the scope.</li>
+      </ul>
+    </div>
+    <aside class="about-side">
+      <div class="card warn"><b>Research demo, not a medical device.</b> It has not been clinically validated and must not be used for diagnosis.</div>
+      <div class="card">
+        <h3>Project</h3>
+        <p class="small">CIS 5810 Computer Vision &amp; Computational Photography, University of Pennsylvania, Fall 2026.</p>
+      </div>
+      <div class="card">
+        <h3>Data and credits</h3>
+        <ul class="small credits">
+          <li>Training: <a href="https://datasets.simula.no/kvasir-seg/" target="_blank" rel="noopener">Kvasir-SEG</a> (Jha et al., 2020) and CVC-ClinicDB (Bernal et al., 2015)</li>
+          <li>Testing: CVC-ColonDB, ETIS-Larib, CVC-300 via the PraNet benchmark</li>
+          <li>Demo videos: polyp videos from <a href="https://datasets.simula.no/hyper-kvasir/" target="_blank" rel="noopener">HyperKvasir</a> (Borgli et al., 2020; CC BY 4.0)</li>
+          <li>Model: <a href="https://github.com/qubvel-org/segmentation_models.pytorch" target="_blank" rel="noopener">segmentation_models.pytorch</a>, SegFormer MiT-B2 encoder (Xie et al., 2021)</li>
+          <li>In-browser inference: <a href="https://onnxruntime.ai" target="_blank" rel="noopener">ONNX Runtime Web</a></li>
+        </ul>
+        <p class="small muted">Datasets are used for research and education under their own terms.</p>
+      </div>
+      <div class="card">
+        <h3>Under the hood</h3>
+        <p class="small" id="aboutEngine">—</p>
+      </div>
+    </aside>
+  </div>
+</section>
+</main>
+
+<video id="video" muted playsinline preload="auto" crossorigin="anonymous" hidden></video>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.webgpu.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
