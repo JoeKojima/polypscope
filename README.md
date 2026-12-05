@@ -6,7 +6,8 @@ CIS 5810 (Computer Vision & Computational Photography) final project, University
 **Live demo:** https://joekojima.github.io/polypscope/ (best in a recent Chrome or Edge with WebGPU)
 
 ## What it does
-- **Live scope:** plays real colonoscopy videos and segments every frame live. You steer a virtual scope: advance and withdraw (W/S), torque (A/D), tip deflection (arrow keys or drag), zoom (Q/E or scroll). A USB game controller also works. It shows a debounced "polyp detected" alert, flags detections on the timeline, and optionally smooths predictions over time. You can also use your webcam as the scope.
+- **Live AI monitor:** real colonoscopy videos play back to back while every frame is segmented live, with a debounced "polyp detected" alert, detections flagged on the timeline, and optional temporal smoothing.
+- **Beat the AI:** outline the polyp on 5 held-out test images in 15 seconds each; you and the AI are both scored (Dice) against the expert's outline.
 - **Analyze an image:** drop in a frame and get the outline from our best model, a 3-model ensemble with 4 flips each (12 network passes).
 - Everything runs locally through [ONNX Runtime Web](https://onnxruntime.ai) on WebGPU, with a CPU (WebAssembly) fallback. No image leaves the computer.
 

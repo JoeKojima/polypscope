@@ -20,7 +20,8 @@
     </div>
   </div>
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="live" role="tab">Live scope</button>
+    <button class="tab active" data-tab="live" role="tab">Live AI monitor</button>
+    <button class="tab" data-tab="game" role="tab">Beat the AI</button>
     <button class="tab" data-tab="upload" role="tab">Analyze an image</button>
     <button class="tab" data-tab="about" role="tab">How it works</button>
   </nav>
@@ -42,40 +43,19 @@
           <div id="loadingText">Loading model…</div>
           <div class="bar"><div id="loadingBar"></div></div>
         </div>
-        <div class="hint" id="hint">Click the view, then drive with the keyboard ↓</div>
       </div>
-      <div class="timeline" id="timeline" title="Click or drag to move through the procedure">
+      <div class="timeline" id="timeline" title="Red marks: moments the AI flagged a polyp">
         <div class="tl-fill" id="tlFill"></div>
         <canvas id="tlMarks" width="1000" height="10"></canvas>
         <div class="tl-head" id="tlHead"></div>
       </div>
-      <div class="transport">
-        <button id="btnBack" class="icon" title="Withdraw (hold S)">⏪</button>
-        <button id="btnPlay" class="icon primary" title="Play / pause (Space)">▶</button>
-        <button id="btnFwd" class="icon" title="Advance (hold W)">⏩</button>
-        <label class="inline">Speed <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select>×</label>
-        <span class="grow"></span>
-        <button id="btnReset" class="ghost" title="Reset view (R)">Reset view</button>
-        <button id="btnCam" class="ghost" title="Use your webcam as the scope">Use camera</button>
-      </div>
+      <p class="caption muted small">Real colonoscopy videos (HyperKvasir) play continuously. Every frame is segmented live by the network running in this browser. Red marks on the timeline show where it flagged a polyp.</p>
     </div>
 
     <aside class="side">
       <div class="card">
         <h3>Case</h3>
         <div class="cases" id="cases"></div>
-      </div>
-      <div class="card">
-        <h3>Drive the scope</h3>
-        <table class="keys">
-          <tr><td><kbd>W</kbd> <kbd>S</kbd></td><td>Advance / withdraw (hold)</td></tr>
-          <tr><td><kbd>A</kbd> <kbd>D</kbd></td><td>Torque (rotate)</td></tr>
-          <tr><td><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></td><td>Tip deflection (pan)</td></tr>
-          <tr><td><kbd>Q</kbd> <kbd>E</kbd> / scroll</td><td>Zoom out / in</td></tr>
-          <tr><td><kbd>Space</kbd></td><td>Play / pause</td></tr>
-          <tr><td><kbd>R</kbd></td><td>Reset view</td></tr>
-        </table>
-        <p class="muted small">Drag the view to pan. A USB game controller also works: sticks steer, triggers advance and withdraw.</p>
       </div>
       <div class="card">
         <h3>AI overlay</h3>
@@ -91,6 +71,52 @@
         <div><span class="k">Confidence</span><span class="v" id="stConf">—</span></div>
         <div><span class="k">Regions</span><span class="v" id="stRegions">—</span></div>
         <div><span class="k">Flagged this case</span><span class="v" id="stFlagged">—</span></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= GAME ================= -->
+<section id="tab-game" class="panel">
+  <div class="game-grid">
+    <div>
+      <div class="stage" id="gStage">
+        <canvas id="gCanvas" width="640" height="512"></canvas>
+        <div class="g-timer" id="gTimer"></div>
+        <div class="g-result" id="gResult"></div>
+        <div class="g-overlay" id="gIntro">
+          <h2>Can you outline a polyp better than our AI?</h2>
+          <p>Five real colonoscopy images from our test set, which the AI never trained on. Trace around the polyp in 15 seconds. We score you and the AI against the expert's outline.</p>
+          <button class="big" id="gStart">Start</button>
+        </div>
+        <div class="g-overlay hide" id="gEnd">
+          <h2 id="gEndTitle"></h2>
+          <p id="gEndText"></p>
+          <button class="big" id="gAgain">Play again</button>
+        </div>
+      </div>
+      <div class="g-bar">
+        <span class="g-round" id="gRound">5 images · 15 s each</span>
+        <span class="grow"></span>
+        <button class="ghost" id="gClear" disabled>Clear</button>
+        <button class="primary-btn" id="gSubmit" disabled>Submit outline</button>
+        <button class="primary-btn hide" id="gNext">Next image →</button>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>How to play</h3>
+        <p class="small">Press and drag to trace around the polyp; release to close the shape. Draw again to replace it. Polyps are the raised, often redder or paler bumps on the bowel wall.</p>
+        <div class="legend small"><span class="sw gt"></span>Expert (green area) <span class="sw you"></span>You <span class="sw ai"></span>AI</div>
+      </div>
+      <div class="card">
+        <h3>Scoreboard</h3>
+        <table class="score" id="gScore"><thead><tr><th>#</th><th>Size</th><th>You</th><th>AI</th></tr></thead><tbody></tbody></table>
+        <p class="muted small">Score = Dice overlap with the expert outline (1.00 = perfect).</p>
+      </div>
+      <div class="card">
+        <h3>Best this session</h3>
+        <p class="small" id="gBest">No games yet.</p>
       </div>
     </aside>
   </div>
@@ -137,7 +163,7 @@
   <div class="about">
     <div class="about-main">
       <h2>What you are looking at</h2>
-      <p>Every frame you see in the live scope is outlined by a neural network running on <b>your</b> GPU, through WebGPU and ONNX Runtime Web. Nothing is sent to a server. The model is a U-Net whose encoder is MiT-B2, the transformer backbone from SegFormer (27.5M parameters). It reads a 256 × 256 version of the frame and returns, for every pixel, the probability that it belongs to a polyp.</p>
+      <p>Every frame you see in the live monitor is outlined by a neural network running on <b>your</b> GPU, through WebGPU and ONNX Runtime Web. Nothing is sent to a server. The model is a U-Net whose encoder is MiT-B2, the transformer backbone from SegFormer (27.5M parameters). It reads a 256 × 256 version of the frame and returns, for every pixel, the probability that it belongs to a polyp.</p>
       <div class="kpis">
         <div><b>0.922</b><span>Dice on the Kvasir-SEG test set (100 images)</span></div>
         <div><b>0.809</b><span>Dice on 636 images from 3 hospitals never seen in training</span></div>
@@ -154,7 +180,7 @@
       <ul>
         <li><b>Temporal smoothing:</b> the model was trained on single images, so on video the outline can flicker. We average each pixel's probability over recent frames. Turn it off to see the difference.</li>
         <li><b>Debounced alerts:</b> "Polyp detected" appears only after a confident region persists for several frames, which cuts flashing false alarms.</li>
-        <li><b>Virtual scope:</b> rotating, zooming and panning change what the network sees, so you can test how robust it is to viewpoint, the way an endoscopist would move the scope.</li>
+        <li><b>Beat the AI:</b> the game images come from our held-out Kvasir-SEG test set, and the AI's answer is computed live in your browser, so its scores are the real model's, not stored numbers.</li>
       </ul>
     </div>
     <aside class="about-side">
