@@ -7,7 +7,7 @@ ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardw
 
 const S = 256;                     // network input size
 const N = S * S;
-const MODELS = { gpu: ["models/kc_s42_fp16.onnx", "models/kc_s1_fp16.onnx", "models/kc_s2_fp16.onnx"], cpu: "models/kc_s42_int8.onnx" };
+const MODELS = { gpu: ["models/kcp_s1_fp16.onnx", "models/kcp_s42_fp16.onnx", "models/kcp_s2_fp16.onnx"], cpu: "models/kcp_s1_int8.onnx" };
 const CASES = Array.from({ length: 9 }, (_, i) => ({ name: `Case ${i + 1}`, src: `videos/case${i + 1}.mp4`, thumb: `samples/thumbs/case${i + 1}.jpg` }));
 const SAMPLES = [1, 2, 3, 4, 5].map(i => `samples/case${i}.jpg`);
 const $ = id => document.getElementById(id);

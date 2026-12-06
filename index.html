@@ -165,16 +165,16 @@
       <h2>What you are looking at</h2>
       <p>Every frame you see in the live monitor is outlined by a neural network running on <b>your</b> GPU, through WebGPU and ONNX Runtime Web. Nothing is sent to a server. The model is a U-Net whose encoder is MiT-B2, the transformer backbone from SegFormer (27.5M parameters). It reads a 256 × 256 version of the frame and returns, for every pixel, the probability that it belongs to a polyp.</p>
       <div class="kpis">
-        <div><b>0.922</b><span>Dice on the Kvasir-SEG test set (100 images)</span></div>
-        <div><b>0.809</b><span>Dice on 636 images from 3 hospitals never seen in training</span></div>
-        <div><b>+0.165</b><span>Dice over our first U-Net baseline (0.757)</span></div>
+        <div><b>0.933</b><span>Dice on the Kvasir-SEG test set (100 images)</span></div>
+        <div><b>0.832</b><span>Dice on 636 images from 3 hospitals never seen in training</span></div>
+        <div><b>+0.176</b><span>Dice over our first U-Net baseline (0.757)</span></div>
       </div>
       <h3>How we got here</h3>
-      <p>We started from a U-Net trained from scratch, then made one measured change at a time. Each change was compared image by image on the same held-out test images, with bootstrap confidence intervals. The biggest steps were a pretrained transformer encoder, training data from a second hospital (CVC-ClinicDB), and averaging three independently trained models. Some ideas did not help, and we report those too: higher input resolution, and training on synthetic polyp images.</p>
+      <p>We started from a U-Net trained from scratch, then made one measured change at a time. Each change was compared image by image on the same held-out test images, with bootstrap confidence intervals. The biggest steps were a pretrained transformer encoder, training data from more hospitals (CVC-ClinicDB, then PolypGen), size-aware training with augmentation that imitates other hospitals' scopes, and averaging three independently trained models. Some ideas did not help, and we report those too: higher input resolution, and training on synthetic polyp images.</p>
       <img src="figures/progress.png" alt="Test Dice for every iteration of the project" loading="lazy">
       <p class="muted small">Kvasir-SEG test Dice for every iteration (dot = mean, line = 95% bootstrap CI). Dashed lines: published methods, on different data splits.</p>
       <h3>Does it work at other hospitals?</h3>
-      <p>A model that only works at the hospital it was trained on is not much use. We tested every version on CVC-ColonDB, ETIS-Larib and CVC-300, which are datasets from other hospitals and scopes that no model ever trained on. Adding a second hospital's data and averaging three models raised Dice there from 0.769 to 0.809, roughly on par with the published Polyp-PVT.</p>
+      <p>A model that only works at the hospital it was trained on is not much use. We tested every version on CVC-ColonDB, ETIS-Larib and CVC-300, which are datasets from other hospitals and scopes that no model ever trained on. Training on data from more hospitals, size-aware training and averaging three models raised Dice there from 0.769 to 0.832.</p>
       <img src="figures/hospitals.png" alt="Dice by dataset for each training recipe" loading="lazy">
       <h3>What the live demo adds</h3>
       <ul>
@@ -192,7 +192,7 @@
       <div class="card">
         <h3>Data and credits</h3>
         <ul class="small credits">
-          <li>Training: <a href="https://datasets.simula.no/kvasir-seg/" target="_blank" rel="noopener">Kvasir-SEG</a> (Jha et al., 2020) and CVC-ClinicDB (Bernal et al., 2015)</li>
+          <li>Training: <a href="https://datasets.simula.no/kvasir-seg/" target="_blank" rel="noopener">Kvasir-SEG</a> (Jha et al., 2020), CVC-ClinicDB (Bernal et al., 2015) and PolypGen (Ali et al., 2023; 5 of its 6 hospitals, the sixth used for validation)</li>
           <li>Testing: CVC-ColonDB, ETIS-Larib, CVC-300 via the PraNet benchmark</li>
           <li>Demo videos: polyp videos from <a href="https://datasets.simula.no/hyper-kvasir/" target="_blank" rel="noopener">HyperKvasir</a> (Borgli et al., 2020; CC BY 4.0)</li>
           <li>Model: <a href="https://github.com/qubvel-org/segmentation_models.pytorch" target="_blank" rel="noopener">segmentation_models.pytorch</a>, SegFormer MiT-B2 encoder (Xie et al., 2021)</li>

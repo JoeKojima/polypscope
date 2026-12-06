@@ -12,12 +12,12 @@ CIS 5810 (Computer Vision & Computational Photography) final project, University
 - Everything runs locally through [ONNX Runtime Web](https://onnxruntime.ai) on WebGPU, with a CPU (WebAssembly) fallback. No image leaves the computer.
 
 ## Model
-U-Net with a SegFormer MiT-B2 encoder (27.5M parameters, 256 × 256 input), trained on Kvasir-SEG (800 images) plus CVC-ClinicDB (612). The live view uses one model; the image analyzer averages three models trained with different seeds.
+U-Net with a SegFormer MiT-B2 encoder (27.5M parameters, 256 × 256 input), trained on Kvasir-SEG (800 images), CVC-ClinicDB (612) and PolypGen (1,329 frames from 5 hospitals), with size-balanced sampling and augmentation that imitates other hospitals' scopes. The live view uses one model; the image analyzer averages three models trained with different seeds.
 
 | Test set | Dice |
 |---|---|
-| Kvasir-SEG test (100 images, our fixed split) | 0.922 |
-| CVC-ColonDB + ETIS-Larib + CVC-300 (636 images; no model trains on these) | 0.809 |
+| Kvasir-SEG test (100 images, our fixed split) | 0.933 |
+| CVC-ColonDB + ETIS-Larib + CVC-300 (636 images; no model trains on these) | 0.832 |
 
 The browser models are half-precision (fp16) ONNX exports that reproduce the PyTorch test Dice to within 0.0001. The CPU fallback uses an 8-bit copy, which is faster to download but slightly less accurate.
 
@@ -29,7 +29,7 @@ Then open http://localhost:8000.
 
 ## Credits
 - Kvasir-SEG: Jha et al., MMM 2020. HyperKvasir (demo videos, CC BY 4.0): Borgli et al., Scientific Data 2020.
-- CVC-ClinicDB: Bernal et al., 2015. CVC-ColonDB: Tajbakhsh et al., 2016. ETIS-Larib: Silva et al., 2014. CVC-300: Vázquez et al., 2017.
+- PolypGen: Ali et al., Scientific Data 2023. CVC-ClinicDB: Bernal et al., 2015. CVC-ColonDB: Tajbakhsh et al., 2016. ETIS-Larib: Silva et al., 2014. CVC-300: Vázquez et al., 2017.
 - SegFormer / MiT: Xie et al., NeurIPS 2021. segmentation_models.pytorch (Iakubovskii).
 - Datasets are used for research and education under their own terms.
 
